@@ -4,6 +4,8 @@ import {
   AGENDA_LOOKAHEAD_DAYS,
   statusClass, buildAgendaItems,
 } from '../types';
+import { getRunningJobs } from '../utils/runningJobs';
+import RunningNowLane from '../components/RunningNowLane';
 
 type Props = {
   jobs: CronJob[];
@@ -41,6 +43,8 @@ export default function Dashboard({ jobs, agents }: Props) {
     return { ok, err, pending };
   }, [enabledJobs]);
 
+  const runningCount = useMemo(() => getRunningJobs(jobs, Date.now()).length, [jobs]);
+
   const nextRun = upcoming[0];
 
   return (
@@ -61,7 +65,9 @@ export default function Dashboard({ jobs, agents }: Props) {
           <div className="dash-stat-value" style={{ color: 'var(--ok)' }}>
             {enabledJobs.length} <span className="dash-stat-sub">/ {jobs.length}</span>
           </div>
-          <div className="dash-stat-detail small mono">enabled</div>
+          <div className="dash-stat-detail small mono">
+            {runningCount > 0 ? `${runningCount} running` : 'enabled'}
+          </div>
         </div>
 
         <div className="dash-stat">
@@ -86,6 +92,8 @@ export default function Dashboard({ jobs, agents }: Props) {
           )}
         </div>
       </div>
+
+      <RunningNowLane jobs={jobs} />
 
       <section className="section">
         <div className="section-header">
