@@ -21,6 +21,8 @@ export type CronJob = {
     lastRunAtMs?: number;
     lastRunStatus?: string;
     lastStatus?: string;
+    runningAtMs?: number;
+    lastDurationMs?: number;
   };
 };
 

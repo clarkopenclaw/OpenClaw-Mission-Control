@@ -466,6 +466,64 @@ button:disabled,
   font-size: 13px;
 }
 
+/* ── Running Now lane ── */
+
+.running-now-list {
+  display: grid;
+  gap: 0;
+}
+
+.running-now-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  transition: background 0.1s ease;
+}
+
+.running-now-row:hover {
+  background: var(--surface-hover);
+}
+
+.running-now-overrun {
+  background: rgba(245, 158, 11, 0.06);
+}
+
+.running-now-overrun:hover {
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.running-now-elapsed {
+  min-width: 80px;
+  font-size: 12px;
+  color: var(--ok);
+}
+
+.running-now-overrun .running-now-elapsed {
+  color: #f59e0b;
+}
+
+.running-now-name {
+  flex: 1;
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.running-now-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--ok-dim);
+  color: var(--ok);
+}
+
+.running-now-badge-overrun {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
 /* ── Calendar (daily timeline) ── */
 
 .cal-today {
