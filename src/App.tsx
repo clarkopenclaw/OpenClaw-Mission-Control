@@ -148,6 +148,37 @@ function formatGeneratedAt(raw: unknown): string {
   return new Date(epochMs).toLocaleString();
 }
 
+type StalenessTier = 'fresh' | 'aging' | 'stale' | 'critical';
+
+function formatRelativeTime(epochMs: number): string {
+  const diffMs = Date.now() - epochMs;
+  const minutes = Math.floor(diffMs / 60_000);
+  const hours = Math.floor(diffMs / 3_600_000);
+  const days = Math.floor(diffMs / 86_400_000);
+
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (hours < 24) return `${hours} hours ago`;
+  if (hours < 48) return 'yesterday';
+  return `${days} days ago`;
+}
+
+function getStalenessTier(epochMs: number): StalenessTier {
+  const diffMs = Date.now() - epochMs;
+  const minutes = diffMs / 60_000;
+
+  if (minutes < 30) return 'fresh';
+  if (minutes < 120) return 'aging';
+  if (minutes < 480) return 'stale';
+  return 'critical';
+}
+
+const stalenessMeta: Record<Exclude<StalenessTier, 'fresh'>, { label: string; template: string; cssClass: string }> = {
+  aging: { label: 'Aging', template: 'Data is {relTime}. Consider running ./refresh.sh.', cssClass: 'staleness-aging' },
+  stale: { label: 'Stale', template: 'Data is {relTime}. Run ./refresh.sh to update.', cssClass: 'staleness-stale' },
+  critical: { label: 'Critical', template: 'Data is {relTime}! Run ./refresh.sh to update.', cssClass: 'staleness-critical' },
+};
+
 function badgeClass(value: string): string {
   const text = value.toLowerCase();
   if (text.includes('ok')) return 'badge ok';
@@ -506,6 +537,8 @@ export default function App() {
   const [jobs, setJobs] = useState<CronJob[]>([]);
   const [modelByAgentId, setModelByAgentId] = useState<Record<string, string>>({});
   const [generatedAt, setGeneratedAt] = useState<string>('Loading...');
+  const [generatedAtMs, setGeneratedAtMs] = useState<number | null>(null);
+  const [stalenessDismissed, setStalenessDismissed] = useState(false);
   const [error, setError] = useState<string>('');
   const [query, setQuery] = useState<string>('');
   const [enabledOnly, setEnabledOnly] = useState<boolean>(false);
@@ -526,6 +559,10 @@ export default function App() {
         const metaPayload = metaResult.value;
         const generated = isRecord(metaPayload) ? metaPayload.generatedAt : undefined;
         setGeneratedAt(formatGeneratedAt(generated));
+        if (typeof generated === 'number' && !Number.isNaN(generated)) {
+          const epochMs = generated > 1_000_000_000_000 ? generated : generated * 1000;
+          setGeneratedAtMs(epochMs);
+        }
       } else {
         setGeneratedAt('No data found. Run ./refresh.sh.');
       }
@@ -674,7 +711,20 @@ export default function App() {
       <main className="container">
         <section className="card">
           <h2>Data</h2>
-          <div className="mono">Generated: {generatedAt}</div>
+          <div className="mono" title={generatedAt}>
+            Generated: {generatedAtMs ? formatRelativeTime(generatedAtMs) : generatedAt}
+          </div>
+          {generatedAtMs && !stalenessDismissed && getStalenessTier(generatedAtMs) !== 'fresh' ? (() => {
+            const tier = getStalenessTier(generatedAtMs) as Exclude<StalenessTier, 'fresh'>;
+            const meta = stalenessMeta[tier];
+            const message = meta.template.replace('{relTime}', formatRelativeTime(generatedAtMs));
+            return (
+              <div className={`staleness-banner ${meta.cssClass}`}>
+                <span>{message}</span>
+                <button type="button" className="staleness-dismiss" onClick={() => setStalenessDismissed(true)}>✕</button>
+              </div>
+            );
+          })() : null}
           <div className="hint">
             Run <code>./refresh.sh</code> to refresh <code>/data/*.json</code>.
           </div>

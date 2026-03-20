@@ -185,6 +185,45 @@ code {
   background: #f7f7f7;
 }
 
+.staleness-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.staleness-aging {
+  border: 1px solid #e0d4a0;
+  background: #fefce8;
+  color: #78660c;
+}
+
+.staleness-stale {
+  border: 1px solid #f0c27a;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.staleness-critical {
+  border: 1px solid #f4b5b5;
+  background: #fff0f0;
+  color: #991b1b;
+}
+
+.staleness-dismiss {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0 4px;
+  color: inherit;
+  line-height: 1;
+}
+
 .agenda {
   display: grid;
   gap: 14px;
