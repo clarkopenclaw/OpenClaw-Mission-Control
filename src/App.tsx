@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Cron } from 'croner';
 import HomepageSection from './components/HomepageSection';
+import SkillRadar from './components/SkillRadar';
 import { buildHomepageModel } from './lib/homepage';
+import { buildSkillRadarModel } from './lib/skills';
+import type { Skill } from './lib/skills';
 
 type AnyRecord = Record<string, unknown>;
 
@@ -523,6 +526,7 @@ export default function App() {
   const [error, setError] = useState<string>('');
   const [query, setQuery] = useState<string>('');
   const [enabledOnly, setEnabledOnly] = useState<boolean>(false);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [refreshHint, setRefreshHint] = useState<string>('');
   const [cronView, setCronView] = useState<CronView>('table');
 
@@ -530,10 +534,11 @@ export default function App() {
     void (async () => {
       setError('');
 
-      const [metaResult, agentsResult, jobsResult] = await Promise.allSettled([
+      const [metaResult, agentsResult, jobsResult, skillsResult] = await Promise.allSettled([
         loadJson('/data/meta.json'),
         loadJson('/data/agents.json'),
         loadJson('/data/cron-jobs.json'),
+        loadJson('/data/skills.json'),
       ]);
 
       if (metaResult.status === 'fulfilled') {
@@ -581,6 +586,24 @@ export default function App() {
         setJobs([]);
         setError(jobsResult.reason instanceof Error ? jobsResult.reason.message : 'Failed to load /data/cron-jobs.json');
       }
+
+      if (skillsResult.status === 'fulfilled') {
+        const payload = skillsResult.value;
+        const list = Array.isArray(payload)
+          ? payload
+          : isRecord(payload)
+            ? (Array.isArray((payload as AnyRecord).skills)
+                ? (payload as AnyRecord).skills
+                : Array.isArray((payload as AnyRecord).data)
+                  ? (payload as AnyRecord).data
+                  : Array.isArray((payload as AnyRecord).items)
+                    ? (payload as AnyRecord).items
+                    : [])
+            : [];
+        setSkills(list as Skill[]);
+      } else {
+        setSkills([]);
+      }
     })();
   }, []);
 
@@ -596,6 +619,7 @@ export default function App() {
   }, [enabledOnly, jobs, modelByAgentId, query]);
 
   const homepage = useMemo(() => buildHomepageModel(jobs, modelByAgentId), [jobs, modelByAgentId]);
+  const skillRadar = useMemo(() => buildSkillRadarModel(skills), [skills]);
 
   const agenda = useMemo(() => {
     const nowMs = Date.now();
@@ -676,6 +700,7 @@ export default function App() {
             <span>Generated: {generatedAt}</span>
             <span>{jobs.length} automations</span>
             <span>{homepage.needsAttention.length} active exceptions</span>
+            {skillRadar.issues.length > 0 ? <span>{skillRadar.issues.length} skill issues</span> : null}
           </div>
           {refreshHint ? <div className="hint">{refreshHint}</div> : null}
         </div>
@@ -711,6 +736,8 @@ export default function App() {
             items={homepage.waitingOnRyan}
             tone="waiting"
           />
+
+          <SkillRadar model={skillRadar} />
 
           <HomepageSection
             title="Recently shipped"
