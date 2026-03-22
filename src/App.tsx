@@ -33,6 +33,8 @@ type Agent = {
   agentDefaults?: { model?: string };
 };
 
+type StalenessTier = 'fresh' | 'aging' | 'stale' | 'critical';
+
 type CronView = 'table' | 'week' | 'agenda';
 
 type AgendaItem = {
@@ -147,6 +149,33 @@ function formatGeneratedAt(raw: unknown): string {
   const epochMs = raw > 1_000_000_000_000 ? raw : raw * 1000;
   return new Date(epochMs).toLocaleString();
 }
+
+function formatRelativeTime(epochMs: number): string {
+  const nowMs = Date.now();
+  const diffMs = nowMs - epochMs;
+  if (diffMs < 60_000) return 'just now';
+  const diffMin = Math.floor(diffMs / 60_000);
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHours = Math.floor(diffMs / 3_600_000);
+  if (diffHours < 24) return `${diffHours} hour${diffHours === 1 ? '' : 's'} ago`;
+  if (diffHours < 48) return 'yesterday';
+  const diffDays = Math.floor(diffMs / 86_400_000);
+  return `${diffDays} days ago`;
+}
+
+function getStalenessTier(epochMs: number): StalenessTier {
+  const ageMs = Date.now() - epochMs;
+  if (ageMs > 8 * 3_600_000) return 'critical';
+  if (ageMs > 2 * 3_600_000) return 'stale';
+  if (ageMs > 30 * 60_000) return 'aging';
+  return 'fresh';
+}
+
+const stalenessMeta: Record<Exclude<StalenessTier, 'fresh'>, { label: string; template: string; className: string }> = {
+  aging: { label: 'Aging', template: 'Data is getting old ({time}). Run ./refresh.sh to update.', className: 'staleness-aging' },
+  stale: { label: 'Stale', template: 'Data is stale ({time}). Run ./refresh.sh to update.', className: 'staleness-stale' },
+  critical: { label: 'Critical', template: 'Data is critically outdated ({time}). Run ./refresh.sh immediately.', className: 'staleness-critical' },
+};
 
 function badgeClass(value: string): string {
   const text = value.toLowerCase();
@@ -511,6 +540,8 @@ export default function App() {
   const [enabledOnly, setEnabledOnly] = useState<boolean>(false);
   const [refreshHint, setRefreshHint] = useState<string>('');
   const [cronView, setCronView] = useState<CronView>('table');
+  const [generatedAtMs, setGeneratedAtMs] = useState<number | null>(null);
+  const [stalenessDismissed, setStalenessDismissed] = useState<boolean>(false);
 
   useEffect(() => {
     void (async () => {
@@ -526,6 +557,10 @@ export default function App() {
         const metaPayload = metaResult.value;
         const generated = isRecord(metaPayload) ? metaPayload.generatedAt : undefined;
         setGeneratedAt(formatGeneratedAt(generated));
+        if (typeof generated === 'number' && !Number.isNaN(generated)) {
+          const ms = generated > 1_000_000_000_000 ? generated : generated * 1000;
+          setGeneratedAtMs(ms);
+        }
       } else {
         setGeneratedAt('No data found. Run ./refresh.sh.');
       }
@@ -674,11 +709,33 @@ export default function App() {
       <main className="container">
         <section className="card">
           <h2>Data</h2>
-          <div className="mono">Generated: {generatedAt}</div>
+          <div className="mono">
+            Generated: {generatedAtMs ? formatRelativeTime(generatedAtMs) : generatedAt}
+          </div>
           <div className="hint">
             Run <code>./refresh.sh</code> to refresh <code>/data/*.json</code>.
           </div>
           {refreshHint ? <div className="hint">{refreshHint}</div> : null}
+          {generatedAtMs && !stalenessDismissed && getStalenessTier(generatedAtMs) !== 'fresh' ? (() => {
+            const tier = getStalenessTier(generatedAtMs);
+            const meta = stalenessMeta[tier as Exclude<StalenessTier, 'fresh'>];
+            return (
+              <div className={`staleness-banner ${meta.className}`}>
+                <span>
+                  <strong>{meta.label}:</strong>{' '}
+                  {meta.template.replace('{time}', formatRelativeTime(generatedAtMs))}
+                </span>
+                <button
+                  type="button"
+                  className="staleness-dismiss"
+                  onClick={() => setStalenessDismissed(true)}
+                  aria-label="Dismiss staleness warning"
+                >
+                  ✕
+                </button>
+              </div>
+            );
+          })() : null}
         </section>
 
         <section className="card">

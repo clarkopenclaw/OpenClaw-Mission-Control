@@ -449,6 +449,48 @@ code {
   gap: 4px;
 }
 
+.staleness-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.staleness-aging {
+  background: #fef9e7;
+  border: 1px solid #f0d56c;
+  color: #7a6200;
+}
+
+.staleness-stale {
+  background: #fef3e2;
+  border: 1px solid #f0a944;
+  color: #7a4a00;
+}
+
+.staleness-critical {
+  background: #fdecea;
+  border: 1px solid #e57373;
+  color: #8b1a1a;
+}
+
+.staleness-dismiss {
+  all: unset;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.staleness-dismiss:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
 .small {
   color: #666;
   font-size: 12px;
