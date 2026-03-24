@@ -124,6 +124,44 @@ export function formatGeneratedAt(raw: unknown): string {
   return new Date(epochMs).toLocaleString();
 }
 
+// ── Staleness ──
+
+export type StalenessTier = 'fresh' | 'aging' | 'stale' | 'critical' | 'none';
+
+export const STALENESS_THRESHOLDS = {
+  aging: 30 * 60 * 1000,       // 30 minutes
+  stale: 2 * 60 * 60 * 1000,   // 2 hours
+  critical: 8 * 60 * 60 * 1000, // 8 hours
+} as const;
+
+export function normalizeGeneratedAtMs(raw: unknown): number | null {
+  if (typeof raw !== 'number' || Number.isNaN(raw)) return null;
+  return raw > 1_000_000_000_000 ? raw : raw * 1000;
+}
+
+export function getStalenessTier(generatedAtMs: number | null, nowMs: number): StalenessTier {
+  if (generatedAtMs === null) return 'none';
+  const ageMs = nowMs - generatedAtMs;
+  if (ageMs <= 0) return 'fresh'; // future timestamp / clock skew
+  if (ageMs < STALENESS_THRESHOLDS.aging) return 'fresh';
+  if (ageMs < STALENESS_THRESHOLDS.stale) return 'aging';
+  if (ageMs < STALENESS_THRESHOLDS.critical) return 'stale';
+  return 'critical';
+}
+
+export function formatRelativeTime(generatedAtMs: number | null, nowMs: number): string {
+  if (generatedAtMs === null) return 'No data';
+  const ageMs = nowMs - generatedAtMs;
+  if (ageMs <= 0) return 'just now';
+  const minutes = Math.floor(ageMs / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
 export function statusClass(value: string): string {
   const text = value.toLowerCase();
   if (text.includes('ok')) return 'status ok';

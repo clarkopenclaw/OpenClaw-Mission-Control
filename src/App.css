@@ -319,6 +319,95 @@ h1 {
   50% { opacity: 0.4; }
 }
 
+/* ── Staleness tiers ── */
+
+.sync-dot.staleness-fresh {
+  background: var(--ok);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.sync-dot.staleness-aging {
+  background: var(--accent);
+  animation: none;
+}
+
+.sync-dot.staleness-stale {
+  background: var(--err);
+  animation: none;
+}
+
+.sync-dot.staleness-critical {
+  background: var(--err);
+  animation: none;
+}
+
+.sync-dot.staleness-none {
+  background: var(--idle);
+  animation: none;
+}
+
+.sync-pill.staleness-aging {
+  color: var(--accent);
+  border-color: rgba(240, 180, 41, 0.3);
+}
+
+.sync-pill.staleness-stale {
+  color: var(--err);
+  border-color: rgba(248, 113, 113, 0.3);
+}
+
+.sync-pill.staleness-critical {
+  color: var(--err);
+  border-color: rgba(248, 113, 113, 0.4);
+  font-weight: 600;
+}
+
+.sync-pill.staleness-none {
+  color: var(--text-dim);
+}
+
+/* ── Stale-data banner ── */
+
+.stale-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+}
+
+.stale-banner-stale {
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(240, 180, 41, 0.25);
+}
+
+.stale-banner-critical {
+  color: var(--err);
+  background: var(--err-dim);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+}
+
+.stale-banner-dismiss {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.stale-banner-dismiss:hover {
+  opacity: 1;
+}
+
 /* ── Buttons ── */
 
 button,

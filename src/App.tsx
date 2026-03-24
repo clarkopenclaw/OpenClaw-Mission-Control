@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import {
-  CronJob, Agent, Project,
-  isRecord, loadJson, pickAgentModel, extractJobs, extractAgents, formatGeneratedAt,
+  CronJob, Agent, Project, StalenessTier,
+  isRecord, loadJson, pickAgentModel, extractJobs, extractAgents,
+  formatGeneratedAt, normalizeGeneratedAtMs, getStalenessTier, formatRelativeTime,
 } from './types';
 import packageJson from '../package.json';
 import Dashboard from './views/Dashboard';
@@ -154,6 +155,15 @@ export default function App() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [modelByAgentId, setModelByAgentId] = useState<Record<string, string>>({});
   const [generatedAt, setGeneratedAt] = useState<string>('Loading...');
+  const [generatedAtMs, setGeneratedAtMs] = useState<number | null>(null);
+  const [stalenessTier, setStalenessTier] = useState<StalenessTier>('none');
+  const [relativeTime, setRelativeTime] = useState<string>('Loading...');
+  const [bannerDismissedTier, setBannerDismissedTier] = useState<StalenessTier | null>(() => {
+    if (typeof window !== 'undefined') {
+      return sessionStorage.getItem('staleBannerDismissedTier') as StalenessTier | null;
+    }
+    return null;
+  });
   const [error, setError] = useState<string>('');
   const [refreshHint, setRefreshHint] = useState<string>('');
   const [projects, setProjects] = useState<Project[]>([]);
@@ -303,8 +313,10 @@ export default function App() {
         const metaPayload = metaResult.value;
         const generated = isRecord(metaPayload) ? metaPayload.generatedAt : undefined;
         setGeneratedAt(formatGeneratedAt(generated));
+        setGeneratedAtMs(normalizeGeneratedAtMs(generated));
       } else {
         setGeneratedAt('No data');
+        setGeneratedAtMs(null);
       }
 
       if (agentsResult.status === 'fulfilled') {
@@ -345,6 +357,18 @@ export default function App() {
       }
     })();
   }, []);
+
+  // ── Staleness tier + relative time: recompute every 60s ──
+  useEffect(() => {
+    const update = () => {
+      const now = Date.now();
+      setStalenessTier(getStalenessTier(generatedAtMs, now));
+      setRelativeTime(formatRelativeTime(generatedAtMs, now));
+    };
+    update();
+    const id = window.setInterval(update, 60_000);
+    return () => window.clearInterval(id);
+  }, [generatedAtMs]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -519,6 +543,16 @@ export default function App() {
     }
   }, [voiceEnabled, voiceSupported]);
 
+  const TIER_RANK: Record<StalenessTier, number> = { none: 0, fresh: 1, aging: 2, stale: 3, critical: 4 };
+  const showStaleBanner =
+    (stalenessTier === 'stale' || stalenessTier === 'critical') &&
+    (!bannerDismissedTier || TIER_RANK[stalenessTier] > TIER_RANK[bannerDismissedTier]);
+
+  const dismissBanner = () => {
+    setBannerDismissedTier(stalenessTier);
+    sessionStorage.setItem('staleBannerDismissedTier', stalenessTier);
+  };
+
   return (
     <div className="app-layout">
       <header className="header">
@@ -598,13 +632,25 @@ export default function App() {
           </div>
         )}
         <div className="sidebar-spacer" />
-        <div className="sync-pill sidebar-sync">
-          <span className="sync-dot" />
-          {generatedAt}
+        <div className={`sync-pill sidebar-sync staleness-${stalenessTier}`} title={generatedAt}>
+          <span className={`sync-dot staleness-${stalenessTier}`} />
+          {relativeTime}
         </div>
       </nav>
 
       <main className="content">
+        {showStaleBanner && (
+          <div className={`stale-banner stale-banner-${stalenessTier}`} role="alert">
+            <span>
+              {stalenessTier === 'critical'
+                ? `Data is critically stale (${relativeTime}). Run ./refresh.sh to update.`
+                : `Data may be outdated (${relativeTime}). Run ./refresh.sh to update.`}
+            </span>
+            <button type="button" className="stale-banner-dismiss" onClick={dismissBanner} aria-label="Dismiss stale data warning">
+              &times;
+            </button>
+          </div>
+        )}
         {refreshHint ? <div className="refresh-hint">{refreshHint}</div> : null}
         {error ? <div className="error-bar">{error}. Run ./refresh.sh.</div> : null}
         <Routes>
