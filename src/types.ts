@@ -21,6 +21,11 @@ export type CronJob = {
     lastRunAtMs?: number;
     lastRunStatus?: string;
     lastStatus?: string;
+    consecutiveErrors?: number;
+    lastError?: string;
+    lastDeliveryError?: string;
+    lastDelivered?: number;
+    runningAtMs?: number;
   };
 };
 

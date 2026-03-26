@@ -2101,3 +2101,221 @@ code {
 }
 .supervisor-plan-md strong { color: var(--text); }
 .supervisor-plan-md hr { border-color: var(--border, #333); margin: 8px 0; }
+
+/* ── Triage Panel ── */
+
+.triage-panel {
+  padding: 24px;
+  max-width: 800px;
+}
+
+.triage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 12px;
+}
+
+.triage-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.triage-header-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.triage-count-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.triage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.triage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease;
+}
+
+.triage-card:hover {
+  border-color: var(--border-light);
+}
+
+.triage-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.triage-card-name {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.triage-severity-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.triage-card-meta {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.triage-meta-item {
+  color: var(--text-dim);
+}
+
+.triage-running {
+  color: var(--accent);
+}
+
+.triage-card-error {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.triage-error-text {
+  color: var(--text-secondary);
+  word-break: break-word;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.triage-expand-btn {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.triage-expand-btn:hover {
+  color: var(--text);
+}
+
+.triage-card-suggestion {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.triage-suggestion-label {
+  color: var(--text-dim);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.triage-suggestion-text {
+  color: var(--ok);
+  font-size: 12px;
+}
+
+.triage-card-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.triage-dismiss-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 3px 10px;
+  font-size: 11px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.triage-dismiss-btn:hover {
+  color: var(--text-secondary);
+  border-color: var(--border-light);
+}
+
+/* Triage empty state */
+
+.triage-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  gap: 12px;
+}
+
+.triage-empty-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--ok);
+  opacity: 0.6;
+}
+
+.triage-empty-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.triage-empty-text {
+  font-size: 14px;
+  color: var(--text-dim);
+}
+
+/* Nav badge for triage count */
+
+.nav-btn-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--err);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+}

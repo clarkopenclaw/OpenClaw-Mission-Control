@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import {
   CronJob, Agent, Project,
@@ -11,6 +11,7 @@ import Insights from './views/Insights';
 import TaskBoard from './views/TaskBoard';
 import { API_BASE } from './views/TaskBoard';
 import ProjectBoard from './views/ProjectBoard';
+import { TriagePanel, buildTriageItems } from './components/Triage';
 
 type SpeechRecognitionErrorCode =
   | 'aborted'
@@ -76,6 +77,7 @@ const VOICE_VIEW_PHRASES: Record<string, string[]> = {
   '/jobs': ['jobs', 'job list', 'calendar', 'schedule', 'kanban', 'kanban board', 'pipeline'],
   '/tasks': ['task board', 'tasks', 'taskboard'],
   '/insights': ['insights', 'analytics'],
+  '/triage': ['triage', 'exceptions', 'errors', 'failures'],
 };
 
 function normalizeVoiceText(text: string) {
@@ -138,6 +140,17 @@ const NAV_ITEMS: { path: string; label: string; icon: JSX.Element }[] = [
       </svg>
     ),
   },
+  {
+    path: '/triage',
+    label: 'Triage',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+    ),
+  },
 ];
 
 const VIEW_SHORTCUTS: Record<string, string> = {
@@ -145,6 +158,7 @@ const VIEW_SHORTCUTS: Record<string, string> = {
   '2': '/jobs',
   '3': '/tasks',
   '4': '/insights',
+  '5': '/triage',
 };
 
 export default function App() {
@@ -519,6 +533,8 @@ export default function App() {
     }
   }, [voiceEnabled, voiceSupported]);
 
+  const triageCount = useMemo(() => buildTriageItems(jobs, Date.now()).length, [jobs]);
+
   return (
     <div className="app-layout">
       <header className="header">
@@ -578,6 +594,9 @@ export default function App() {
           >
             {item.icon}
             <span className="nav-btn-label">{item.label}</span>
+            {item.path === '/triage' && triageCount > 0 && (
+              <span className="nav-btn-badge">{triageCount}</span>
+            )}
           </button>
         ))}
         {projects.length > 0 && (
@@ -613,6 +632,7 @@ export default function App() {
           <Route path="/tasks" element={<TaskBoard />} />
           <Route path="/projects/:slug" element={<ProjectBoard slug={activeProjectSlug || ''} />} />
           <Route path="/insights" element={<Insights jobs={jobs} />} />
+          <Route path="/triage" element={<TriagePanel jobs={jobs} />} />
           <Route path="*" element={<Dashboard jobs={jobs} agents={agents} />} />
         </Routes>
       </main>
