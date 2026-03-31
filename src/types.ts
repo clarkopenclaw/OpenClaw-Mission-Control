@@ -396,6 +396,15 @@ export type Project = {
   color: string;
 };
 
+export interface AgentProductivityItem {
+  agentId: string;
+  agentLabel: string;
+  sessionCount: number;
+  totalMinutes: number;
+  status: 'active' | 'idle' | 'blocked';
+  lastActivity: string;
+}
+
 export const TASK_COLUMNS: { id: TaskStatus; label: string; colorVar: string }[] = [
   { id: 'backlog', label: 'Backlog', colorVar: 'var(--text-dim)' },
   { id: 'todo', label: 'To Do', colorVar: 'var(--accent)' },

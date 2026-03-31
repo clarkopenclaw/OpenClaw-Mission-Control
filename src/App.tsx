@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import {
-  CronJob, Agent, Project,
+  CronJob, Agent, Project, AgentProductivityItem,
   isRecord, loadJson, pickAgentModel, extractJobs, extractAgents, formatGeneratedAt,
 } from './types';
+import { buildAgentProductivityModel } from './lib/homepage';
 import packageJson from '../package.json';
 import Dashboard from './views/Dashboard';
 import Jobs from './views/Jobs';
@@ -158,6 +159,7 @@ export default function App() {
   const [refreshHint, setRefreshHint] = useState<string>('');
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProjectSlug, setActiveProjectSlug] = useState<string | null>(null);
+  const [activeAgents, setActiveAgents] = useState<AgentProductivityItem[]>([]);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
@@ -293,10 +295,11 @@ export default function App() {
     void (async () => {
       setError('');
 
-      const [metaResult, agentsResult, jobsResult] = await Promise.allSettled([
+      const [metaResult, agentsResult, jobsResult, sessionsResult] = await Promise.allSettled([
         loadJson('/data/meta.json'),
         loadJson('/data/agents.json'),
         loadJson('/data/cron-jobs.json'),
+        loadJson('/data/sessions.json'),
       ]);
 
       if (metaResult.status === 'fulfilled') {
@@ -342,6 +345,18 @@ export default function App() {
       } else {
         setJobs([]);
         setError(jobsResult.reason instanceof Error ? jobsResult.reason.message : 'Failed to load cron-jobs.json');
+      }
+
+      if (sessionsResult.status === 'fulfilled') {
+        const payload = sessionsResult.value;
+        const sessionsList = Array.isArray(payload)
+          ? payload
+          : isRecord(payload)
+            ? (Array.isArray(payload.sessions) ? payload.sessions : Array.isArray(payload.data) ? payload.data : [])
+            : [];
+        setActiveAgents(buildAgentProductivityModel(sessionsList));
+      } else {
+        setActiveAgents([]);
       }
     })();
   }, []);
@@ -608,12 +623,12 @@ export default function App() {
         {refreshHint ? <div className="refresh-hint">{refreshHint}</div> : null}
         {error ? <div className="error-bar">{error}. Run ./refresh.sh.</div> : null}
         <Routes>
-          <Route path="/" element={<Dashboard jobs={jobs} agents={agents} />} />
+          <Route path="/" element={<Dashboard jobs={jobs} agents={agents} activeAgents={activeAgents} />} />
           <Route path="/jobs" element={<Jobs jobs={jobs} agents={agents} modelByAgentId={modelByAgentId} />} />
           <Route path="/tasks" element={<TaskBoard />} />
           <Route path="/projects/:slug" element={<ProjectBoard slug={activeProjectSlug || ''} />} />
           <Route path="/insights" element={<Insights jobs={jobs} />} />
-          <Route path="*" element={<Dashboard jobs={jobs} agents={agents} />} />
+          <Route path="*" element={<Dashboard jobs={jobs} agents={agents} activeAgents={activeAgents} />} />
         </Routes>
       </main>
     </div>

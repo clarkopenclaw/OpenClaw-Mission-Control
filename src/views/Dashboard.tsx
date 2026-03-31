@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import {
-  CronJob, Agent,
+  CronJob, Agent, AgentProductivityItem,
   AGENDA_LOOKAHEAD_DAYS,
   statusClass, buildAgendaItems,
 } from '../types';
@@ -8,6 +8,7 @@ import {
 type Props = {
   jobs: CronJob[];
   agents: Agent[];
+  activeAgents: AgentProductivityItem[];
 };
 
 function relativeTime(futureMs: number): string {
@@ -22,7 +23,13 @@ function relativeTime(futureMs: number): string {
   return `in ${days}d ${hours % 24}h`;
 }
 
-export default function Dashboard({ jobs, agents }: Props) {
+const STATUS_DOT_COLORS: Record<AgentProductivityItem['status'], string> = {
+  active: 'var(--ok)',
+  idle: '#eab308',
+  blocked: 'var(--err)',
+};
+
+export default function Dashboard({ jobs, agents, activeAgents }: Props) {
   const enabledJobs = useMemo(() => jobs.filter((j) => j.enabled), [jobs]);
 
   const upcoming = useMemo(() => {
@@ -104,6 +111,34 @@ export default function Dashboard({ jobs, agents }: Props) {
                 <span className={statusClass(item.status)}>
                   <span className="status-dot" />
                   {item.status}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-header">
+          <span className="section-title">Active Agents</span>
+          <span className="section-count">{activeAgents.length} agents</span>
+        </div>
+        <div className="dash-upcoming">
+          {activeAgents.length === 0 ? (
+            <div className="empty-state">No active agents.</div>
+          ) : (
+            activeAgents.map((agent) => (
+              <div key={agent.agentId} className="dash-upcoming-row">
+                <span
+                  className="status-dot"
+                  style={{ background: STATUS_DOT_COLORS[agent.status], flexShrink: 0 }}
+                />
+                <span className="dash-upcoming-name">{agent.agentLabel}</span>
+                <span className="mono small">{agent.sessionCount} sessions</span>
+                <span className="mono small">{agent.totalMinutes}m runtime</span>
+                <span className={`status ${agent.status === 'active' ? 'ok' : agent.status === 'idle' ? 'idle' : 'err'}`}>
+                  <span className="status-dot" />
+                  {agent.status}
                 </span>
               </div>
             ))
