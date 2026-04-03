@@ -1077,6 +1077,29 @@ button:disabled,
   padding: 8px 12px;
 }
 
+.control-plane-banner {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  border-left: 4px solid var(--err);
+  background: var(--err-dim);
+  padding: 12px 16px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+}
+
+.control-plane-banner strong {
+  color: var(--err);
+}
+
+.control-plane-banner .hint {
+  color: var(--text-dim);
+}
+
+.task-board-columns.stale {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 code {
   font-family: 'JetBrains Mono', monospace;
   background: var(--bg);

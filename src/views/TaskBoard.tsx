@@ -12,6 +12,7 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
+  const [consecutiveFailures, setConsecutiveFailures] = useState(0);
 
   const activeProject = projectSlug
     ? projects.find((p) => p.slug === projectSlug) ?? null
@@ -31,7 +32,12 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
       const data: Task[] = await res.json();
       setTasks(data);
       setError('');
+      setConsecutiveFailures(0);
     } catch (e) {
+      const isNetworkError = e instanceof TypeError;
+      if (isNetworkError) {
+        setConsecutiveFailures((c) => c + 1);
+      }
       setError(e instanceof Error ? e.message : 'Failed to fetch tasks');
     }
   }, []);
@@ -135,6 +141,8 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
     }
   };
 
+  const controlPlaneDown = consecutiveFailures >= 2;
+
   return (
     <div className="task-board">
       {activeProject && (
@@ -173,6 +181,13 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
           ))}
         </div>
       )}
+      {controlPlaneDown && (
+        <div className="control-plane-banner">
+          <strong>Control plane unreachable</strong>
+          {' — task intake, supervising, and status updates are offline. '}
+          <span className="hint">Verify the task-board API is running on :18999.</span>
+        </div>
+      )}
       {showCreate && (
         <CreateTaskForm
           onSubmit={handleCreate}
@@ -183,8 +198,8 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
           defaultProject={projectSlug}
         />
       )}
-      {error && <div className="error-bar">{error}</div>}
-      <div className="task-board-columns">
+      {error && !controlPlaneDown && <div className="error-bar">{error}</div>}
+      <div className={`task-board-columns${controlPlaneDown ? ' stale' : ''}`}>
         {columns.map((col) => (
           <div key={col.id} className="kanban-col">
             <div className="kanban-col-header" style={{ borderColor: col.colorVar }}>
