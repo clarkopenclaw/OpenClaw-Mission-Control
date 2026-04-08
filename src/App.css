@@ -1235,6 +1235,43 @@ code {
   margin-bottom: 4px;
 }
 
+.api-health-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  margin-right: auto;
+}
+
+.api-health-indicator .status-dot {
+  width: 8px;
+  height: 8px;
+}
+
+.api-health-indicator.ok {
+  color: var(--ok);
+}
+.api-health-indicator.ok .status-dot {
+  background: var(--ok);
+}
+
+.api-health-indicator.err {
+  color: var(--err);
+}
+.api-health-indicator.err .status-dot {
+  background: var(--err);
+}
+
+.api-health-indicator.checking {
+  color: var(--text-dim);
+}
+.api-health-indicator.checking .status-dot {
+  background: var(--text-dim);
+}
+
 .task-btn-create {
   border-color: rgba(240, 180, 41, 0.3);
   color: var(--accent);

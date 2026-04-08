@@ -12,6 +12,7 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
+  const [apiHealth, setApiHealth] = useState<'ok' | 'err' | 'checking'>('checking');
 
   const activeProject = projectSlug
     ? projects.find((p) => p.slug === projectSlug) ?? null
@@ -31,8 +32,19 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
       const data: Task[] = await res.json();
       setTasks(data);
       setError('');
+      setApiHealth('ok');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to fetch tasks');
+      setApiHealth('err');
+    }
+  }, []);
+
+  const checkHealth = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/health`, { cache: 'no-store' });
+      setApiHealth(res.ok ? 'ok' : 'err');
+    } catch {
+      setApiHealth('err');
     }
   }, []);
 
@@ -42,6 +54,12 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
     const id = setInterval(() => void fetchTasks(), POLL_INTERVAL);
     return () => clearInterval(id);
   }, [fetchTasks, fetchProjects]);
+
+  useEffect(() => {
+    void checkHealth();
+    const id = setInterval(() => void checkHealth(), 30_000);
+    return () => clearInterval(id);
+  }, [checkHealth]);
 
   const columns = useMemo(() => {
     const effectiveFilter = projectSlug ?? projectFilter;
@@ -147,6 +165,19 @@ export default function TaskBoard({ projectSlug }: { projectSlug?: string } = {}
         </div>
       )}
       <div className="task-board-toolbar">
+        <span
+          className={`api-health-indicator ${apiHealth}`}
+          title={
+            apiHealth === 'ok' ? 'Task API: Connected'
+            : apiHealth === 'err' ? 'Task API: Unreachable'
+            : 'Task API: Checking...'
+          }
+        >
+          <span className="status-dot" />
+          <span className="api-health-label">
+            {apiHealth === 'ok' ? 'API Connected' : apiHealth === 'err' ? 'API Unreachable' : 'Checking...'}
+          </span>
+        </span>
         <button type="button" className="task-btn task-btn-create" onClick={() => setShowCreate(true)}>
           + New Task
         </button>
